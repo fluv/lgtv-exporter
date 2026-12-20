@@ -124,7 +124,9 @@ def _render() -> bytes:
         gauge("lgtv_muted", "1 if audio is muted", int(bool(muted)))
 
     # Foreground app — this is the primary way to tell what's happening
-    info("lgtv_app_info", "Current foreground application ID", app=str(tv.get("current_appId") or ""))
+    current_app = str(tv.get("current_appId") or "")
+    is_live_tv = current_app == "com.webos.app.livetv"
+    info("lgtv_app_info", "Current foreground application ID", app=current_app)
 
     # Sound output
     info("lgtv_sound_output_info", "Current audio output device", output=str(tv.get("sound_output") or ""))
@@ -133,7 +135,6 @@ def _render() -> bytes:
     # fall back to connected flag, then synthesise for the live TV tuner
     # which is not represented in the external inputs list.
     inputs = tv.get("inputs")
-    current_app = str(tv.get("current_appId") or "")
     if isinstance(inputs, list):
         matched = None
         for inp in inputs:
@@ -152,7 +153,7 @@ def _render() -> bytes:
                 id=str(matched.get("id") or ""),
                 label=str(matched.get("label") or matched.get("name") or ""),
             )
-        elif current_app == "com.webos.app.livetv":
+        elif is_live_tv:
             info("lgtv_input_info", "Currently connected input source",
                  id="livetv", label="Live TV")
 
@@ -185,7 +186,7 @@ def _render() -> bytes:
     if not isinstance(ch_info, dict):
         ch_info = {}
     channel_name = str(ch.get("channelName") or "")
-    if tv.get("current_appId") == "com.webos.app.livetv" and channel_name:
+    if is_live_tv and channel_name:
         info(
             "lgtv_channel_info",
             "Current broadcast channel and programme (live TV only)",
