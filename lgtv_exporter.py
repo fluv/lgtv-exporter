@@ -72,6 +72,7 @@ def _update_tv(client: Any) -> None:
         if v is not None:
             update[attr] = v
     with _lock:
+        _tv.clear()
         _tv.update(update)
 
 
@@ -176,8 +177,7 @@ def _render() -> bytes:
             ),
         )
 
-    # Current channel — only populated when on live TV.
-    # current_channel carries name/number; channel_info carries programme name.
+    # The client retains channel details when the foreground app changes.
     ch = tv.get("current_channel") or {}
     ch_info = tv.get("channel_info") or {}
     if not isinstance(ch, dict):
@@ -185,7 +185,7 @@ def _render() -> bytes:
     if not isinstance(ch_info, dict):
         ch_info = {}
     channel_name = str(ch.get("channelName") or "")
-    if channel_name:
+    if tv.get("current_appId") == "com.webos.app.livetv" and channel_name:
         info(
             "lgtv_channel_info",
             "Current broadcast channel and programme (live TV only)",
